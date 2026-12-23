@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Banc de Fourier virtuel</title>
+<meta name="claude:search" content="Simulation interactive en français d'un TP de filtrage optique de Fourier. On déplace objet, lentilles, porte-filtre et écran sur un banc de 1 m, puis on filtre les ordres de diffraction d'une grille à double contraste avec des trous, fentes et masques, et l'image change en direct. Un TP guidé en dix étapes fait prévoir, essayer et comprendre, jusqu'à la strioscopie. Fond sombre, laser vert. Aussi : expérience d'Abbe.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#12231d;--deep:#0a1511;--panel:#1b322a;--line:#3a5a4e;--ink:#eef5ef;--soft:#b4c9be;--laser:#8dff6a;--warn:#ff9a7a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.stp{display:flex;gap:4px}.stp input[type=number]{flex:1;padding-inline:4px;text-align:center;appearance:textfield;-moz-appearance:textfield}.stp input::-webkit-inner-spin-button{display:none}.stp button{flex:none;width:44px;padding:0;font-size:22px;line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pos .stp input[type=number]{width:80px}
+.t .nott{display:none!important}
+#tp{background:#24483a;border-radius:8px;padding:18px 20px;display:grid;gap:14px}#tp>p{max-width:72ch}
+#stps{display:flex;gap:6px;flex-wrap:wrap}#stps button{width:44px;padding:0;font-weight:600}#stps [aria-current=step]{background:var(--ink);color:#0b1a10}#stps .done{border-color:var(--laser);color:var(--laser)}#stps .done[aria-current=step]{color:#0b1a10}
+#opts{display:flex;flex-wrap:wrap;gap:8px}#opts button{text-align:left}#opts .good{background:var(--laser);color:#0b1a10}#opts .wrong{border-color:var(--warn);color:var(--warn)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4vw,38px)}h2{font-size:24px}h3{font-size:18px}
+p{margin:0}
+header,main,footer{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+header{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between;padding-block:18px 14px}
+.tabs{display:flex;gap:4px;background:var(--deep);padding:4px;border-radius:8px}
+button,select,input[type=number]{font:inherit;color:inherit;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--panel);padding:6px 14px}
+button{cursor:pointer}button:hover{border-color:var(--laser)}
+:focus-visible{outline:3px solid var(--laser);outline-offset:2px}
+.tabs button{border:0;background:none;font-weight:600}
+.tabs button[aria-selected=true]{background:var(--laser);color:#0b1a10}
+.main{background:var(--laser);color:#0b1a10;border-color:var(--laser);font-weight:600}
+.bench{background:var(--deep);padding:8px max(0px,calc((100vw - 1240px)/2)) 0}
+.scroll{overflow-x:auto}
+#bench{display:block;width:100%;min-width:680px;height:auto;user-select:none;-webkit-user-select:none}
+#bench text{font:600 15px Barlow,sans-serif;fill:var(--ink);text-anchor:middle}
+#bench .tick{font-weight:400;font-size:13px;fill:var(--soft)}
+#bench .el{cursor:ew-resize;touch-action:none}
+#bench .el:focus-visible{outline:none}#bench .el:focus-visible .hit{stroke:var(--laser);stroke-width:2}
+main{padding-block:20px 36px;display:grid;gap:24px}
+.cols{display:grid;gap:20px;align-items:start}
+.pos{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 24px}
+label,.lab{font-weight:500;display:block}
+.pos .row,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pos .row{flex-wrap:nowrap}
+.pos input[type=number]{width:88px;padding:6px 8px;flex:none}
+input[type=range]{flex:1;width:100%;min-height:44px;accent-color:var(--laser);margin:0}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--laser);margin:0;flex:none}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.views{display:grid;gap:16px}
+@media(min-width:620px){.views{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:900px){.f .views{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+figure{margin:0;display:grid;gap:8px;align-content:start}
+figure canvas{width:100%;aspect-ratio:1;display:block;background:#000;border-radius:4px}
+#cF{cursor:grab;touch-action:none}#cF:active{cursor:grabbing}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+figcaption select{min-height:40px;padding:4px 8px}
+.soft{color:var(--soft)}
+.ok{color:var(--laser)}.bad{color:var(--warn)}
+.box{background:var(--panel);border-radius:8px;padding:18px;display:grid;gap:12px;align-content:start}
+.note{background:#5b2a1e;border-radius:8px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+ol,ul{margin:0;padding-left:22px;display:grid;gap:8px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 18px}
+.ctl select,.ctl input[type=number]{width:100%}
+.try{display:flex;flex-wrap:wrap;gap:8px}
+.try button[aria-pressed=true]{border-color:var(--laser);background:#28503a}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;font-size:18px}
+.tag{font-size:14px;font-weight:400;color:var(--soft)}.tag.h{color:var(--warn)}
+.r .onlyf,.f .onlyr{display:none!important}
+.f .why,.t .why{grid-column:1/-1}
+footer{padding-block:0 40px;display:grid;gap:12px}
+</style></head>
+<body class="r">
+<header><h1>Banc de Fourier virtuel</h1>
+<div class="tabs" role="tablist" aria-label="Mode">
+<button id="tR" role="tab" aria-selected="true">Régler le banc</button><button id="tF" role="tab" aria-selected="false">Filtrer</button><button id="tT" role="tab" aria-selected="false">TP guidé</button></div></header>
+<div class="bench"><div class="scroll"><svg id="bench" viewBox="0 0 1040 270" role="group" aria-label="Banc optique de 1 mètre"></svg></div></div>
+<main>
+<section id="tp" aria-label="TP guidé" hidden><div id="stps"></div><h2 id="tpT"></h2><p id="tpQ"></p><div id="opts"></div><div class="row" id="numB"><label for="tpN">Pas de la trame (mm)</label><input id="tpN" type="number" min="0.05" max="5" step="0.01" style="width:120px"><button id="tpV">Vérifier</button></div><p id="tpD" aria-live="polite"></p><p id="tpX"></p><div class="row"><button id="tpA">Faire l'essai pour moi</button><button id="tpE">Voir l'explication</button><button class="main" id="tpNx">Étape suivante</button></div></section>
+<div class="row nott"><label class="row" for="obj">Diapositive <select id="obj"><option value="grid">Grille double contraste</option><option value="tram">Image pour détramage</option><option value="let">Lettres mêlées F et O</option><option value="multi">Grille multiple</option><option value="phase">Objet transparent (strioscopie)</option></select></label></div>
+<div class="note onlyf nott" id="warn" hidden><span id="warnT"></span><button id="fix2">Régler le banc pour moi</button></div>
+
+<section class="onlyr" aria-label="Positions">
+<div class="pos" id="pos"></div>
+<div class="row" style="margin-top:10px;gap:8px 20px">
+<label class="row" for="f1">Lentille L1 <select id="f1"><option value="100">f′ = +100 mm</option><option value="50">f′ = +50 mm</option></select></label>
+<label class="row" for="f2">Lentille L2 <select id="f2"><option value="0">absente</option><option value="50">f′ = +50 mm</option><option value="100">f′ = +100 mm</option></select></label>
+<label class="chk"><input type="checkbox" id="holder">Porte-filtre sur le banc</label>
+<label class="chk"><input type="checkbox" id="planes">Montrer les plans à trouver</label>
+</div></section>
+
+<section class="views" aria-label="Ce que l'on voit">
+<figure class="onlyf"><figcaption><h3>Objet</h3><span class="soft" id="wO"></span></figcaption><canvas id="cO" role="img" aria-label="Objet éclairé"></canvas><p class="soft" id="iO"></p></figure>
+<figure id="figF"><figcaption><h3>Sur le porte-filtre</h3><select id="wF" aria-label="Largeur observée sur le porte-filtre"><option value="0.2">0,2 mm de large</option><option value="0.5">0,5 mm de large</option><option value="1">1 mm de large</option><option value="2">2 mm de large</option><option value="3">3 mm de large</option></select></figcaption><canvas id="cF" role="img" aria-label="Lumière reçue par le porte-filtre"></canvas><p class="soft" id="iF"></p><p class="soft" id="cur">Passe le curseur sur l'image pour lire une position.</p></figure>
+<figure><figcaption><h3>Sur l'écran</h3><select id="wS" aria-label="Largeur observée sur l'écran"><option value="2">2 mm de large</option><option value="5">5 mm de large</option><option value="10">10 mm de large</option><option value="20">20 mm de large</option><option value="50">50 mm de large</option><option value="75">75 mm de large</option><option value="100">100 mm de large</option><option value="200">200 mm : tout l'écran</option></select></figcaption><canvas id="cS" role="img" aria-label="Lumière reçue par l'écran"></canvas><p class="soft" id="iS"></p></figure>
+</section>
+
+<section class="cols two onlyf">
+<div class="box"><h2>Choisir et placer le filtre</h2>
+<div class="ctl">
+<div><label for="ft">Filtre</label><select id="ft"><option value="none">Aucun</option><option value="hole">Trou (jeton trous)</option><option value="slit">Fente (jeton trous)</option><option value="disk">Masque rond (jeton masques)</option><option value="bar">Masque rectangle (jeton masques)</option><option value="adj">Fente réglable</option></select></div>
+<div id="szB"><label for="fs" id="szL">Diamètre</label><select id="fs"></select><div class="stp"><button type="button" data-s="fa" data-d="-1" aria-label="Diminuer">−</button><input id="fa" type="number" min="0.01" max="5" step="0.01"><button type="button" data-s="fa" data-d="1" aria-label="Augmenter">+</button></div></div>
+<div id="anB"><label for="an">Angle (°)</label><div class="stp"><button type="button" data-s="an" data-d="-1" aria-label="Diminuer">−</button><input id="an" type="number" min="-90" max="90" step="5"><button type="button" data-s="an" data-d="1" aria-label="Augmenter">+</button></div></div>
+<div><label for="fx">Décalage horizontal (mm)</label><div class="stp"><button type="button" data-s="fx" data-d="-1" aria-label="Diminuer">−</button><input id="fx" type="number" min="-3" max="3" step="0.01"><button type="button" data-s="fx" data-d="1" aria-label="Augmenter">+</button></div></div>
+<div><label for="fy">Décalage vertical (mm)</label><div class="stp"><button type="button" data-s="fy" data-d="-1" aria-label="Diminuer">−</button><input id="fy" type="number" min="-3" max="3" step="0.01"><button type="button" data-s="fy" data-d="1" aria-label="Augmenter">+</button></div></div>
+</div>
+<div class="row"><button id="cen">Centrer</button><button id="rnd">Décentrer au hasard</button></div>
+<p class="soft">Fais glisser le filtre sur l'image du porte-filtre, puis termine avec − et + (0,01 mm par appui, maintiens pour avancer).</p>
+</div>
+<div class="box"><h2 class="nott">Essayer un filtrage classique</h2><div class="try nott" id="try"></div><p class="nott" id="tryT">Prévois le résultat, puis choisis un filtrage.</p>
+<label class="chk"><input type="checkbox" id="auto">Adapter la luminosité de l'écran, comme l'œil dans le noir</label><label class="chk"><input type="checkbox" id="up">Redresser l'image de l'écran (au vrai banc : retourner la diapositive)</label></div>
+</section>
+
+<section class="cols two">
+<div class="box onlyr nott"><h2>Deux réglages à réussir</h2><ol id="mis"><li><b>L'image de la grille.</b> Déplace l'écran jusqu'à ce que la poussière et les bords des traits soient nets. <span id="m1"></span></li><li><b>Le plan de Fourier.</b> Déplace le porte-filtre après L1 jusqu'à obtenir les points les plus fins. Au vrai banc, retire le porte-filtre, cherche ces points avec l'écran, puis mets le porte-filtre à cette place. Termine au dixième de millimètre avec les boutons − et +. <span id="m2"></span></li></ol><div class="row"><button id="fix">Régler le banc pour moi</button><button id="mess">Dérégler le banc</button></div></div>
+<div class="box why"><h2>Pourquoi je ne vois rien ?</h2><button class="main" id="why" style="justify-self:start">Vérifier mon montage</button><ul id="diag" aria-live="polite" hidden></ul><p id="diag0" class="soft">L'application examine le montage et indique ce qui gêne et comment le corriger.</p></div>
+</section>
+
+<details id="hyp" class="nott" open><summary>Valeurs du matériel</summary>
+<div class="ctl">
+<div><label for="lam">Longueur d'onde (nm)</label><input id="lam" type="number" min="400" max="700" step="1"><span class="tag">fiche torche 204080 : 532 nm</span></div>
+<div id="pB"><label for="p">Pas du motif (mm)</label><input id="p" type="number" min="0.2" max="4" step="0.01"><span class="tag h">mesuré sur le dessin de la notice</span></div>
+<div id="duB"><label for="du">Côté des carrés / pas</label><input id="du" type="number" min="0.2" max="0.9" step="0.01"><span class="tag h">mesuré sur le dessin de la notice</span></div>
+<div><label class="chk" style="margin-top:20px"><input type="checkbox" id="dust">Poussière sur la grille</label><span class="tag">repère de mise au point</span></div>
+</div>
+<p class="soft" style="margin-top:14px">Les motifs suivent la notice (203248, 203251, 203254, 203256), sauf le dessin à détramer, remplacé par un chat. L'empreinte transparente n'est pas dans le kit : c'est un exemple, avec un relief supposé. La notice ne chiffre pas les pas : 1,3 mm (double contraste), 3 mm (multiple), 0,74 mm (lettres) et 0,5 mm (détramage) supposent que ses schémas sont à l'échelle de la fenêtre de 23 × 35 mm. Vérifie-les en posant une règle sur tes diapositives.</p>
+</details>
+</main>
+<footer class="soft"><p><b class="bad">Sécurité au vrai banc :</b> la torche est un laser de classe 2M. Ne regarde jamais dans le faisceau, et surtout pas à travers une loupe ou une lentille.</p><p>Les tailles des jetons, la longueur d'onde et le faisceau de 23 mm viennent des fiches et de la notice Jeulin. Le calcul propage l'onde (diffraction de Fresnel) sur tout le faisceau. Lentilles, laser et alignement sont supposés parfaits.</p></footer>
+
+<script id="phys">
+// ---------- Physique : onde scalaire, longueurs en mm ----------
+const N=1024,H=N/2,FIELD=25.6,BEAM=23; // champ calculé et diamètre du faisceau
+const FFT=(()=>{const c=new Float64Array(H),s=new Float64Array(H),rev=new Uint16Array(N);
+for(let i=0;i<H;i++){c[i]=Math.cos(2*Math.PI*i/N);s[i]=-Math.sin(2*Math.PI*i/N)}
+for(let i=0,b=Math.log2(N);i<N;i++){let r=0;for(let k=0;k<b;k++)if(i>>k&1)r|=1<<(b-1-k);rev[i]=r}
+const a=new Float64Array(N),b=new Float64Array(N);
+function line(R,I,o,st){for(let i=0;i<N;i++){const k=o+rev[i]*st;a[i]=R[k];b[i]=I[k]}
+ for(let L=1;L<N;L*=2){const q=H/L;for(let j=0;j<L;j++){const wr=c[j*q],wi=s[j*q];for(let i=j;i<N;i+=2*L){const k=i+L,xr=a[k]*wr-b[k]*wi,xi=a[k]*wi+b[k]*wr;a[k]=a[i]-xr;b[k]=b[i]-xi;a[i]+=xr;b[i]+=xi}}}
+ for(let i=0;i<N;i++){R[o+i*st]=a[i]/Math.sqrt(N);I[o+i*st]=b[i]/Math.sqrt(N)}}
+return(R,I)=>{for(let j=0;j<N;j++)line(R,I,j*N,1);for(let i=0;i<N;i++)line(R,I,i,N)}})();
+const mul=(m,n)=>[m[0]*n[0]+m[1]*n[2],m[0]*n[1]+m[1]*n[3],m[2]*n[0]+m[3]*n[2],m[2]*n[1]+m[3]*n[3]];
+const free=z=>[1,z,0,1],lens=f=>[1,0,-1/f,1];
+// matrice ABCD : objet->filtre, filtre->écran, objet->écran
+function matrices(S){const m1=mul(free(S.z.fil-S.z.l1),mul(lens(S.f1),free(S.z.l1-S.z.obj)));
+ const tail=from=>S.f2?mul(free(S.z.scr-S.z.l2),mul(lens(S.f2),free(S.z.l2-from))):free(S.z.scr-from);
+ const m2=tail(S.z.fil),t=mul(tail(S.z.l1),mul(lens(S.f1),free(S.z.l1-S.z.obj)));return{m1,m2,t}}
+// champ {R,I,p : pas, c : courbure quadratique exp(i pi c r^2/lambda)}
+function propagate(u,m,lam){let[A,B,C,D]=m;
+ // la courbure portée par le champ est absorbée analytiquement dans la matrice
+ A+=B*u.c;C+=D*u.c;
+ const R=u.R.slice(),I=u.I.slice(),ph=(k,j,i)=>{const r=((i-H)**2+(j-H)**2)*k,cs=Math.cos(r),sn=Math.sin(r),q=j*N+i,x=R[q];R[q]=x*cs-I[q]*sn;I[q]=x*sn+I[q]*cs};
+ let p,c,flip;
+ if(Math.abs(A)*N*u.p**2<=lam*Math.abs(B)){ // une seule transformée de Fourier
+  const k=Math.PI*A*u.p**2/(lam*B);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){ph(k,j,i);if(i+j&1){const q=j*N+i;R[q]=-R[q];I[q]=-I[q]}}
+  FFT(R,I);for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(i+j&1){const q=j*N+i;R[q]=-R[q];I[q]=-I[q]}
+  p=lam*Math.abs(B)/(N*u.p);c=D/B;flip=B<0;
+ }else{ // propagation de Fresnel sur B/A puis changement d'échelle A
+  FFT(R,I);const k=-Math.PI*lam*B/A/(N*u.p)**2;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const fi=i<H?i:i-N,fj=j<H?j:j-N,r=(fi*fi+fj*fj)*k,cs=Math.cos(r),sn=Math.sin(r),q=j*N+i,x=R[q];R[q]=x*cs-I[q]*sn;I[q]=-(x*sn+I[q]*cs)}
+  FFT(R,I);for(let q=0;q<N*N;q++)I[q]=-I[q];
+  p=u.p*Math.abs(A);c=C/A;flip=A<0;
+ }
+ if(flip)for(const X of[R,I]){const Y=X.slice();for(let j=0;j<N;j++)for(let i=0;i<N;i++)X[j*N+i]=Y[((N-j)%N)*N+(N-i)%N]}
+ return{R,I,p,c}}
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+// Grille double contraste 203248 : carrés noirs sur fond clair à gauche, carrés clairs sur fond noir à droite
+// Détramage 203256 : dessin + traits verticaux. Lettres mêlées 203254 : F en traits verticaux, O en traits horizontaux
+function makeObject(S,draw){const dx=FIELD/N,R=new Float32Array(N*N),I=new Float32Array(N*N),a=(S.obj==='tram'?.2:S.obj==='let'?.3:S.du)*S.p;
+ const cum=x=>{const k=Math.floor(x/S.p);return k*a+Math.max(0,x-k*S.p-(S.p-a))}; // longueur marquée entre 0 et x
+ const sq=Float64Array.from({length:N},(_,i)=>(cum((i-H+.5)*dx)-cum((i-H-.5)*dx))/dx);
+ // Grille multiple 203251 : traits épais (pas p), moyens (p/2), et mailles fines (p/6) au centre
+ const bar=(p,w,o)=>Float64Array.from({length:N},(_,i)=>{const x=(i-H)*dx-o,d=Math.abs(x-p*Math.round(x/p));return clamp((w/2-d)/dx+.5,0,1)});
+ const M=S.obj==='multi'?[bar(S.p,.207*S.p,S.p/2),bar(S.p/2,.11*S.p,0),bar(S.p/6,.033*S.p,0)]:null,Q=1.93*S.p;
+ // Objet transparent : empreinte de doigt, relief de phase de 0,5 rad
+ const phase=(x,y)=>{const e=clamp((1-Math.hypot(x/4.6,y/6.2))*4,0,1),q=Math.hypot(x*1.15,y*.8+.5)+.28*Math.sin(x*.9+y*.7)+.12*Math.sin(2.1*y-x);return .5*e*e*(3-2*e)*(.5+.5*Math.cos(2*Math.PI*q/S.p))};
+ const other=(x,y,i,j)=>{if(S.obj==='phase')return 1;if(M){const c=Math.abs(x)<Q&&Math.abs(y)<Q,m=M[c?2:1];return Math.min(1-Math.max(M[0][i],m[i]),1-Math.max(M[0][j],m[j]))}if(S.obj==='tram')return Math.abs(y)>9.4?0:(1-sq[i])*(draw?draw[j*N+i]:1);
+  if(Math.abs(x)>4.25||Math.abs(y)>5.7)return 1;const X=x+3.95,Y=y+5.45;if(X<0||X>7.9||Y<0||Y>10.9)return 0;
+  const F=X<2.1||Y<1.8||(X>2.3&&X<5.6&&Y>4.9&&Y<6.2),O=X<2.1||X>6.1||Y<1.8||Y>9.1;return 1-(1-(F?sq[i]:0))*(1-(O?sq[j]:0))};
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i-H)*dx,y=(j-H)*dx,e=clamp((BEAM/2-Math.hypot(x,y))/1.2,0,1);
+  let t;if(S.obj==='grid'){t=sq[i]*sq[j];if(i<H)t=1-t}else t=other(x,y,i,j);t*=e*e*(3-2*e);
+  if(S.dust&&S.obj==='grid'){t*=clamp((Math.hypot(x-2.1,y+1.7)-.22)/dx,0,1);if(x>-3.6&&x<-.6)t*=clamp((Math.abs(y-1.6-.4*Math.sin(x*1.7))-.03)/dx,0,1)}
+  if(S.obj==='phase'){const f=phase(x,y);R[j*N+i]=t*Math.cos(f);I[j*N+i]=t*Math.sin(f)}else R[j*N+i]=t}
+ return{R,I,p:dx,c:0}}
+// transmission du filtre au point (x,y) en mm, y vers le haut, px : largeur de pixel
+function filterT(F,x,y,px){if(F.t==='none')return 1;x-=F.x;y-=F.y;
+ if(F.t==='hole'||F.t==='disk'){const v=clamp((F.s/2-Math.hypot(x,y))/px+.5,0,1);return F.t==='hole'?v:1-v}
+ const a=F.a*Math.PI/180,u=Math.abs(x*Math.cos(a)+y*Math.sin(a)),w=Math.abs(-x*Math.sin(a)+y*Math.cos(a)),L=F.t==='adj'?40:5;
+ const v=clamp((F.s/2-w)/px+.5,0,1)*clamp((L/2-u)/px+.5,0,1);return F.t==='bar'?1-v:v}
+function applyFilter(u,F){if(F.t==='none')return u;const R=u.R.slice(),I=u.I.slice();
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const t=filterT(F,(i-H)*u.p,(H-j)*u.p,u.p),q=j*N+i;R[q]*=t;I[q]*=t}return{...u,R,I}}
+const energy=u=>{let s=0;for(let q=0;q<N*N;q++)s+=u.R[q]**2+u.I[q]**2;return s};
+// état du réglage
+function check(S){const lam=S.lam*1e-6,{t}=matrices(S),f=S.z.l1+S.f1,d=S.z.l1-S.z.obj;
+ let m=mul(lens(S.f1),free(d)),last=S.z.l1;if(S.f2){m=mul(lens(S.f2),mul(free(S.z.l2-S.z.l1),m));last=S.z.l2}
+ const img=last-m[1]/m[3]; // position de l'image conjuguée
+ const e=Math.abs(t[1]/t[0]),tol=.04**2/lam,order=lam*S.f1/S.p;
+ return{lam,fourier:f,df:S.z.fil-f,fTol:.2,order,img,imgOK:Number.isFinite(img)&&img>last&&img<=1000,sharp:e<tol?2:e<3*tol?1:0,g:t[0],far:Math.abs(t[0])<.05}}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),fr=(x,d=0)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const SIZES={hole:[.1,.2,.3,.4,.5,.6,.7,.8,1,1.5],slit:[.1,.2,.4,.6,.8,1]};SIZES.disk=SIZES.hole;SIZES.bar=SIZES.slit;
+const NAMES={obj:'Objet',l1:'Lentille L1',fil:'Porte-filtre',l2:'Lentille L2',scr:'Écran'};
+const DEF={mode:'r',z:{obj:170,l1:290,fil:397,l2:440,scr:620},f1:100,f2:0,holder:true,planes:false,v:2,obj:'grid',ps:{grid:1.3,tram:.5,let:.74,multi:3,phase:.5},up:false,tp:false,step:0,ans:{},okS:{},lam:532,p:1.3,du:.66,dust:true,F:{t:'none',s:.4,a:0,x:0,y:0},wF:3,wS:50,auto:true,preset:-1};
+const KEY='banc-fourier-2';let S=structuredClone(DEF);
+const load=d=>{if(d&&d.v===2&&d.z&&d.F)S={...S,...d,z:{...S.z,...d.z},F:{...S.F,...d.F},ps:{...S.ps,...(d.ps||{grid:d.p??1.3})}}};
+try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
+const order=()=>['obj','l1',...(S.holder?['fil']:[]),...(S.f2?['l2']:[]),'scr'];
+function move(id,v){const o=order(),i=o.indexOf(id),G=15;S.z[id]=Math.round(clamp(v,i?S.z[o[i-1]]+G:115,i<o.length-1?S.z[o[i+1]]-G:1000)*10)/10}
+function tidy(){const o=order();let q=100;for(const k of o){S.z[k]=Math.max(S.z[k],q+15);q=S.z[k]}q=1015;for(const k of o.slice().reverse()){S.z[k]=Math.min(S.z[k],q-15);q=S.z[k]}}
+function perfect(){S.holder=true;const L=290;
+ S.z.l1=L;S.z.fil=L+S.f1;
+ if(S.f2){S.z.obj=L-S.f1;S.z.l2=S.z.fil+S.f2;S.z.scr=S.z.l2+S.f2}else{const d=S.f1*1.2;S.z.obj=L-d;S.z.scr=L+S.f1*d/(d-S.f1)}
+ const M=Math.abs(matrices(S).t[0]);S.wS=[2,5,10,20,50,75,100].find(w=>w>=M*(S.obj==='grid'?7.5:13))||100;S.wF=.5}
+// ---------- Rendu ----------
+const lut=new Uint8ClampedArray(256*3);for(let i=0;i<256;i++){const v=i/255,w=Math.max(0,v-.72)/.28;lut[i*3]=255*(.30*v**1.6+.55*w);lut[i*3+1]=255*Math.min(1,v**.9*1.05);lut[i*3+2]=255*(.10*v**1.6+.5*w)}
+const tmp=document.createElement('canvas');tmp.width=tmp.height=N;const tx=tmp.getContext('2d'),im=tx.createImageData(N,N);
+function paint(cv,u,W,ref,over,pc=.995,rot=false){const px=Math.min(900,Math.round((cv.clientWidth||400)*Math.min(2,devicePixelRatio||1)));if(cv.width!==px){cv.width=cv.height=px}
+ const g=cv.getContext('2d'),I=new Float32Array(N*N);for(let q=0;q<N*N;q++)I[q]=u.R[q]**2+u.I[q]**2;
+ if(ref<0){const s=Float32Array.from({length:N*N>>3},(_,k)=>I[k*8+(k>>7&7)]).sort();ref=Math.max(s[Math.floor(s.length*pc)],-ref)}
+ const d=im.data;for(let q=0;q<N*N;q++){const v=255*(1-Math.exp(-1.9*I[q]/ref))|0;d[q*4]=lut[v*3];d[q*4+1]=lut[v*3+1];d[q*4+2]=lut[v*3+2];d[q*4+3]=255}
+ tx.putImageData(im,0,0);g.fillStyle='#000';g.fillRect(0,0,px,px);
+ const k=px/W,w=N*u.p*k;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.save();if(rot){g.translate(px,px);g.scale(-1,-1)}g.drawImage(tmp,px/2-w/2-u.p*k/2,px/2-w/2-u.p*k/2,w,w);g.restore();
+ over?.(g,px,k);
+ const bar=[.02,.05,.1,.2,.5,1,2,5,10,20].filter(b=>b<=W*.3).pop(),f=px/400;g.font=`600 ${16*f}px Barlow,sans-serif`;const lab=fr(bar,bar<.1?2:bar<1?1:0)+' mm',bw=bar*k;
+ g.fillStyle='rgba(0,0,0,.72)';g.fillRect(8*f,px-40*f,Math.max(bw,g.measureText(lab).width)+16*f,32*f);g.fillStyle='#fff';g.fillRect(16*f,px-16*f,bw,3*f);g.fillText(lab,16*f,px-21*f)}
+function drawFilter(g,px,k){const F=S.F;if(F.t==='none')return;g.save();g.beginPath();const pos=F.t==='hole'||F.t==='slit'||F.t==='adj';
+ const X=px/2+F.x*k,Y=px/2-F.y*k,L=(F.t==='adj'?40:5)*k;
+ if(pos)g.rect(0,0,px,px);
+ if(F.t==='hole'||F.t==='disk'){g.moveTo(X+F.s/2*k,Y);g.arc(X,Y,F.s/2*k,0,7)}
+ else{const a=-F.a*Math.PI/180,c=Math.cos(a),s=Math.sin(a),w=F.s/2*k,l=L/2;[[-l,-w],[l,-w],[l,w],[-l,w]].forEach(([u,v],i)=>g[i?'lineTo':'moveTo'](X+u*c-v*s,Y+u*s+v*c));g.closePath()}
+ g.fillStyle='rgba(150,168,176,.62)';g.fill('evenodd');g.strokeStyle='#fff';g.lineWidth=px/300;g.stroke();g.restore()}
+let cache={},dw=null;
+// dessin original (un chat), 40 pixels par mm
+function drawing(){if(dw)return dw;const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,N,N);g.setTransform(40,0,0,40,H,H);g.lineWidth=.22;g.lineCap=g.lineJoin='round';
+ g.stroke(new Path2D('M-3 -2.6L-3.3 -5.6L-1.2 -4.2Q0 -4.6 1.2 -4.2L3.3 -5.6L3 -2.6Q3.6 -.6 2 .6Q0 1.7 -2 .6Q-3.6 -.6 -3 -2.6M-.9 -.9Q-.5 -.3 0 -.8Q.5 -.3 .9 -.9M-1.6 -.9L-4.6 -1.5M-1.6 -.5L-4.6 -.3M1.6 -.9L4.6 -1.5M1.6 -.5L4.6 -.3M-1.8 .8Q-3.6 3 -3 5.4Q0 6.4 3 5.4Q3.6 3 1.8 .8M3 5.2Q6 5.4 5.3 2.6Q4.9 1.5 4.3 2.2M-1 5.8V3.8M1 5.8V3.8'));
+ g.fillStyle='#000';for(const x of[-1.3,1.3]){g.beginPath();g.ellipse(x,-2.1,.34,.55,0,0,7);g.fill()}g.beginPath();g.moveTo(-.4,-1.4);g.lineTo(.4,-1.4);g.lineTo(0,-.8);g.fill();
+ const d=g.getImageData(0,0,N,N).data;dw=Float32Array.from({length:N*N},(_,q)=>d[q*4]/255);return dw}
+function setObj(o){S.obj=o;S.p=S.ps[o];S.preset=-1;if(o==='grid'){if(S.wS===75)S.wS=50}else if(S.wS===50)S.wS=75}
+function compute(){const lam=S.lam*1e-6,kO=[S.obj,S.p,S.du,S.dust].join();if(cache.kO!==kO){cache={kO,o:makeObject(S,S.obj==='tram'?drawing():null)}}
+ const o=cache.o,{m1,m2,t}=matrices(S);if(!S.holder){return{o,s:propagate(o,t,lam),T:1}}
+ const k1=[kO,lam,m1].join();if(cache.k1!==k1){cache.k1=k1;cache.f=propagate(o,m1,lam);cache.e=energy(cache.f)}
+ const g=applyFilter(cache.f,S.F);return{o,f:cache.f,s:propagate(g,m2,lam),T:S.F.t==='none'?1:energy(g)/cache.e}}
+const real=(a,b)=>S.obj==='grid'||(S.obj==='tram'?b===0:a*b===0); // ordres présents dans l'objet
+function passing(c){let all=0;const n=Math.min(3,Math.ceil(1.2/c.order)),r=[];for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++)if(real(a,b)&&++all&&filterT(S.F,a*c.order,b*c.order,.001)>.5)r.push([a,b]);
+ return{n:r.length,all,txt:r.length&&r.length<=5?r.sort((x,y)=>Math.hypot(...x)-Math.hypot(...y)).map(x=>`(${x})`.replace(',',' ; ').replaceAll('-','−')).join(' '):''}}
+function draw(){const c=check(S),r=compute();
+ if(S.mode==='f'){const W=clamp(S.wS/Math.max(.05,Math.abs(c.g)),2,FIELD);paint($('cO'),r.o,W,1);$('wO').textContent=fr(W,1)+' mm de large'}
+ $('figF').hidden=!S.holder;
+ const fo=Math.abs(c.df)<=c.fTol,ps=passing(c);
+ if(r.f)paint($('cF'),r.f,S.wF,-1e-3,(g,px,k)=>{drawFilter(g,px,k);if(Math.abs(c.df)<=c.fTol&&c.order*k>px*.07){const q=px/400;g.font=`600 ${15*q}px Barlow,sans-serif`;g.textAlign='center';for(const[a,b,l]of(c.order*k>px*.12?[[0,0,'0'],[1,0,'+1'],[-1,0,'−1'],[0,1,'+1'],[0,-1,'−1']]:[[0,0,'0'],[2,0,'+2'],[-2,0,'−2']])){if(!real(a,b)||(S.obj==='phase'&&(a||b)))continue;const x=px/2+a*c.order*k,y=px/2-b*c.order*k+21*q;g.lineWidth=4*q;g.strokeStyle='#000';g.strokeText(l,x,y);g.fillStyle='#fff';g.fillText(l,x,y)}g.textAlign='start'}},fo?.9992:.995);
+ paint($('cS'),r.s,S.wS,S.auto?-2e-4:1,null,Math.abs(c.g)<.003?.9992:.995,S.up&&c.g<0);
+ const secret=S.tp&&S.step===2&&!S.okS[2];
+ $('iO').textContent=(secret||S.obj==='phase'?'':`Pas de ${fr(S.p,2)} mm. `)+{grid:'À gauche, carrés noirs sur fond clair ; à droite, l\'inverse.',tram:'Un dessin caché sous des traits verticaux.',let:'Un F en traits verticaux et un O en traits horizontaux, superposés.',multi:'Trois tailles de mailles superposées.',phase:'Empreinte de doigt sur une lame de verre : elle est transparente, donc invisible.'}[S.obj];
+ $('iF').textContent=!r.f?'':!fo?'Les points sont étalés : ce n\'est pas le plan de Fourier.':S.F.t==='none'?secret||S.obj==='phase'?'Plan de Fourier.':`Plan de Fourier. Écart entre deux points : ${fr(c.order,3)} mm.`:['multi','phase'].includes(S.obj)?(filterT(S.F,0,0,.001)>.5?'L\'ordre 0 passe.':'L\'ordre 0 est bloqué.'):['disk','bar'].includes(S.F.t)?`${ps.all-ps.n} des ${ps.all} ordres centraux sont bloqués.`:ps.n===0?'Aucun ordre principal ne passe.':ps.txt?`Ordres qui passent : ${ps.txt}`:`${ps.n} des ${ps.all} ordres centraux passent.`;
+ $('iS').textContent=c.far?'L\'écran est près du plan de Fourier : on y voit les points de diffraction.':`Grandissement ${fr(c.g,1).replace('-','−')}.`+(r.T<1?` Lumière transmise : ${fr(r.T*100,r.T<.1?1:0)} %.`:'');
+ return c}
+// ---------- Banc (1 unité = 1 mm, même échelle en hauteur) ----------
+$('cF').addEventListener('pointermove',e=>{const q=$('cF').getBoundingClientRect(),k=S.wF/q.width;$('cur').textContent=`Curseur : x = ${fr((e.clientX-q.left-q.width/2)*k,3)} mm, y = ${fr((q.height/2-e.clientY+q.top)*k,3)} mm`.replaceAll('-','−')});
+const NS=20,Y0=112;
+function bench(c){const z=S.z,x=v=>v+NS,ray=[[100,11.5]];let h=11.5,a=0,q=100;
+ for(const[k,f]of[['l1',S.f1],...(S.f2?[['l2',S.f2]]:[])]){h+=a*(z[k]-q);q=z[k];ray.push([q,h]);a-=h/f}
+ h+=a*(z.scr-q);ray.push([z.scr,h]);
+ // le faisceau devient deux triangles au croisement
+ let beam='';for(let i=1;i<ray.length;i++){const[A,ha]=ray[i-1],[B,hb]=ray[i];beam+=`<path d="M${x(A)} ${Y0-ha}L${x(B)} ${Y0-hb}L${x(B)} ${Y0+hb}L${x(A)} ${Y0+ha}Z" fill="#5dff3a" fill-opacity=".3" fill-rule="nonzero"/><path d="M${x(A)} ${Y0-ha}L${x(B)} ${Y0-hb}M${x(A)} ${Y0+ha}L${x(B)} ${Y0+hb}" stroke="#8dff6a" stroke-opacity=".75"/>`}
+ let t='';for(let v=0;v<=1000;v+=10)t+=`<path d="M${x(v)} 214v${v%100?(v%50?5:8):12}" stroke="#23312c"/>`+(v%100?'':`<text class="tick" x="${x(v)}" y="246">${v}</text>`);
+ const stem=`<path d="M-3 40h6v52h-6z" fill="#8fa09a"/><path d="M-16 88h32l5 16h-42z" fill="#46574f"/>`;
+ const body={obj:'<rect x="-4" y="-27" width="8" height="54" rx="1" fill="#e8ece4"/><path d="M0-12V12" stroke="#1b322a" stroke-width="3" stroke-dasharray="3 2"/><path d="M-3 27h6v14h-6z" fill="#8fa09a"/>',
+ l1:'<path d="M0-26Q13 0 0 26Q-13 0 0-26" fill="#bfe6f5" fill-opacity=".75" stroke="#eafaff"/><path d="M-5-30h10v5h-10zM-5 25h10v16h-10z" fill="#5f716a"/>',
+ fil:'<path d="M-3-27h6v24h-6zM-3 3h6v38h-6z" fill="#c9a24a"/>',scr:'<rect x="-3" y="-98" width="6" height="186" fill="#f7f8f3"/>'};body.l2=body.l1;
+ const lv={obj:'Objet',l1:'L1',fil:'Filtre',l2:'L2',scr:'Écran'};
+ const els=order().map((k,i)=>`<g class="el" tabindex="0" role="slider" data-k="${k}" aria-label="${NAMES[k]}" aria-valuemin="115" aria-valuemax="1000" aria-valuenow="${z[k]}" transform="translate(${x(z[k])} ${Y0})"><rect class="hit" x="-20" y="-100" width="40" height="206" fill="transparent"/>${k==='scr'?'':stem}${body[k]}${k==='scr'?'<path d="M-16 88h32l5 16h-42z" fill="#46574f"/>':''}<text x="${k==='scr'?(z.scr>960?-28:28):0}" y="${k==='scr'?-84:i%2?-38:-56}">${lv[k]}</text></g>`).join('');
+ const mark=(v,l,y)=>v>0&&v<=1000?`<path d="M${x(v)} 20V206" stroke="#ff9a7a" stroke-width="2" stroke-dasharray="6 5"/><text x="${clamp(x(v),90,950)}" y="${y}" style="fill:#ffb59c">${l}</text>`:'';
+ const act=document.activeElement?.dataset?.k;
+ $('bench').innerHTML=`<rect x="${NS}" y="212" width="1000" height="18" fill="#aebbb5"/><rect x="${NS}" y="212" width="1000" height="3" fill="#dfe7e2"/>${t}<g transform="translate(${NS} ${Y0})"><rect x="-20" y="-24" width="112" height="48" rx="5" fill="#39443f"/><rect x="-20" y="-24" width="112" height="13" rx="5" fill="#5b6963"/><rect x="92" y="-18" width="8" height="36" fill="#77877f"/><path d="M40 24h8v64h-8z" fill="#8fa09a"/><path d="M28 88h32l5 16h-42z" fill="#46574f"/><text x="38" y="-38">Torche laser</text></g>${beam}${els}${S.planes?mark(c.fourier,`plan de Fourier : ${fr(c.fourier)} mm`,264)+(c.imgOK?mark(c.img,`image : ${fr(c.img)} mm`,264):''):''}`;
+ if(act)$('bench').querySelector(`[data-k=${act}]`)?.focus({preventScroll:true})}
+// ---------- Interface ----------
+$('pos').innerHTML=Object.keys(NAMES).map(k=>`<div id="b-${k}"><label for="n-${k}">${NAMES[k]} (mm)</label><div class="row"><input type="range" id="r-${k}" min="115" max="1000" step="${k==='fil'?.1:.5}" aria-label="${NAMES[k]}, position"><div class="stp"><button type="button" data-s="n-${k}" data-d="-1" aria-label="Diminuer">−</button><input type="number" id="n-${k}" min="115" max="1000" step="0.1"><button type="button" data-s="n-${k}" data-d="1" aria-label="Augmenter">+</button></div></div></div>`).join('');
+const near=(l,v)=>l.filter(s=>s<=v+1e-9).pop()||l[0];
+const r2=x=>Math.max(.01,Math.round(x*100)/100);
+const TRIES={grid:[['Fente horizontale',o=>({t:'adj',s:r2(1.3*o),a:0}),'La fente garde les points alignés horizontalement, donc la trame verticale. Son contraste est fort du côté des carrés clairs et plus faible du côté à fond clair.'],
+['Fente verticale',o=>({t:'adj',s:r2(1.3*o),a:90}),'La fente verticale ne garde que la trame horizontale. Élargis-la à 0,15 mm : la trame verticale réapparaît, comme sur la photo de la notice.'],
+['Trou : passe-bas',()=>({t:'hole',s:.1,a:0}),'Le trou ne garde que les ordres les plus bas. Les carrés perdent leurs coins et deviennent des taches arrondies.'],
+['Masque rond : passe-haut',()=>({t:'disk',s:.3,a:0}),'Sans les ordres bas, l\'intérieur des carrés s\'éteint et seuls leurs contours brillent, des deux côtés de la grille.'],
+['Rectangle opaque vertical',()=>({t:'bar',s:.2,a:90}),'Le rectangle bloque la colonne centrale. Il ne reste que les bords verticaux des carrés.'],
+['Fente à 45°',o=>({t:'adj',s:r2(.7*o),a:45}),'Des traits obliques apparaissent alors que la grille n\'en contient pas. Leur pas est celui de la grille divisé par √2.']],
+tram:[['Fente verticale : détramer',()=>({t:'slit',s:.2,a:90}),'Les traits verticaux n\'envoient de la lumière que sur la ligne horizontale de points. La fente bloque ces points sauf l\'ordre 0 : la trame disparaît et le dessin reste, un peu flou dans le sens horizontal.'],
+['Fente horizontale',()=>({t:'slit',s:.2,a:0}),'La fente laisse passer tous les points de la trame : les traits restent et c\'est le dessin qui se brouille.'],
+['Masque rond : passe-haut',()=>({t:'disk',s:.2,a:0}),'Le fond s\'éteint : les bords des traits et du dessin ressortent, et la trame reste gênante.']],
+let:[['Fente horizontale : lire le F',()=>({t:'slit',s:.1,a:0}),'La fente garde les points alignés horizontalement, donc les traits verticaux : le F ressort et le O se brouille.'],
+['Fente verticale : lire le O',()=>({t:'slit',s:.1,a:90}),'La fente garde les points alignés verticalement, donc les traits horizontaux : le O ressort et le F se brouille.']],
+multi:[['Trou : effacer les mailles fines',()=>({t:'hole',s:.1,a:0}),'Le trou arrête les fréquences des mailles fines, situées à 0,106 mm du centre, mais garde les plus basses. Le quadrillage fin du centre disparaît, et les grandes mailles restent, arrondies. Avec un trou de 0,2 mm, les mailles fines réapparaissent en partie.'],
+['Masque rond : passe-haut',()=>({t:'disk',s:.3,a:0}),'Le masque souligne tous les contours, et surtout les mailles fines, comme sur la photo de la notice.'],
+['Rectangle opaque vertical',()=>({t:'bar',s:.2,a:90}),'Seuls les bords verticaux restent, dans les trois tailles de mailles.']],
+phase:[['Masque rond : strioscopie',()=>({t:'disk',s:.1,a:0}),'Sans l\'ordre 0, seule la lumière déviée par le relief atteint l\'écran : l\'empreinte apparaît en clair sur fond noir.'],
+['Couteau de Foucault',()=>({t:'bar',s:1,a:90,x:.505}),'Le bord du rectangle cache un seul côté du spectre. L\'empreinte prend un aspect de relief éclairé de côté.'],
+['Trou : passe-bas',()=>({t:'hole',s:.1,a:0}),'Le trou garde l\'ordre 0 et bloque la lumière déviée : l\'empreinte reste invisible.']]};
+const TRY=()=>TRIES[S.obj];
+
+let busy=false;
+function render(){tidy();if(busy)return;busy=true;requestAnimationFrame(()=>{busy=false;const c=draw();bench(c);sync(c);try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}})}
+const set=(id,v)=>{const e=$(id);if(e.type==='checkbox')e.checked=v;else if(e!==document.activeElement||e.tagName==='SELECT')e.value=v};
+// ---------- TP guidé ----------
+const flat=F=>['slit','adj'].includes(F.t);
+const STEPS=[
+{t:'Former l\'image',sub:'r',set(){S.z.scr=640},q:'La grille est à 120 mm de la lentille L1, de focale 100 mm. Où l\'image nette se forme-t-elle ?',o:['À 100 mm après L1','À 600 mm après L1','Nulle part sur le banc'],k:1,d:'À toi : déplace l\'écran jusqu\'à voir net la poussière et les bords des carrés.',act(){perfect()},ok:c=>c.sharp===2,x:'La relation de conjugaison 1/OA′ = 1/f′ + 1/OA, avec OA = −120 mm, donne OA′ = 600 mm. Le grandissement vaut −600/120 = −5 : l\'image est renversée et cinq fois plus grande.'},
+{t:'Trouver le plan de Fourier',sub:'r',set(){S.z.fil+=14;S.wF=3},q:'Le laser éclaire la grille en faisceau parallèle. Où la lumière se concentre-t-elle en points ?',o:['Juste derrière la grille','À 100 mm après L1, dans son plan focal image','Sur l\'écran, avec l\'image'],k:1,d:'À toi : déplace le porte-filtre jusqu\'à obtenir les points les plus fins. Termine avec − et +.',act(){S.z.fil=S.z.l1+S.f1},ok:c=>Math.abs(c.df)<=c.fTol,x:'La grille dévie la lumière dans des directions précises, sin θ = nλ/a. L1 fait converger chaque direction en un point de son plan focal image, à x = nλf′/a. Chaque point représente une fréquence spatiale de l\'objet.'},
+{t:'Mesurer un pas avec la diffraction',sub:'f',set(){setObj('tram');S.p=.5;S.wF=.5},q:'La diapositive porte des traits verticaux. Passe le curseur sur les points du porte-filtre, relève la distance entre l\'ordre 0 et l\'ordre +1, puis calcule le pas a = λf′/x (λ = 532 nm, f′ = 100 mm).',num:true,x:'L\'ordre +1 est à environ 0,106 mm du centre, donc a = 532·10⁻⁶ × 100 / 0,106 ≈ 0,50 mm. Plus les traits sont serrés, plus les points s\'écartent. Refais cette mesure au vrai banc pour connaître le pas de tes diapositives.'},
+{t:'Expérience d\'Abbe : la fente',sub:'f',set(){},q:'On place une fente horizontale fine sur la rangée centrale de points. Que reste-t-il de la grille ?',o:['Les traits verticaux','Les traits horizontaux','La grille entière, plus sombre'],k:0,d:'À toi : prends la fente réglable, angle 0°, largeur 0,05 mm, bien centrée.',act(){apply(0)},ok:c=>flat(S.F)&&Math.abs(S.F.a)<=5&&S.F.s<=.08&&Math.abs(S.F.y)<=.015,x:'Des traits verticaux se répètent dans la direction horizontale, donc ils diffractent horizontalement. La fente horizontale garde leurs points et supprime ceux des traits horizontaux. La fente et les traits conservés sont perpendiculaires.'},
+{t:'Filtrage passe-bas',sub:'f',set(){},q:'On ne laisse passer que les points les plus proches du centre, avec un trou de 0,1 mm. Que deviennent les carrés ?',o:['Seuls leurs contours restent','Ils deviennent des taches arrondies','Ils rapetissent'],k:1,d:'À toi : choisis le trou de 0,1 mm et centre-le.',act(){apply(2)},ok:c=>S.F.t==='hole'&&S.F.s<=.15&&Math.hypot(S.F.x,S.F.y)<=.015,x:'Les bords nets et les coins demandent des fréquences élevées, loin du centre. Le trou les bloque, donc l\'image devient floue alors que l\'écran est toujours au bon endroit.'},
+{t:'Filtrage passe-haut',sub:'f',set(){},q:'On fait l\'inverse : un masque rond de 0,3 mm cache le centre. Que voit-on ?',o:['Les contours des carrés','Un écran uniforme','La même image en négatif'],k:0,d:'À toi : choisis le masque rond de 0,3 mm et centre-le.',act(){apply(3)},ok:c=>S.F.t==='disk'&&S.F.s>=.2&&S.F.s<=.5&&Math.hypot(S.F.x,S.F.y)<=.02,x:'Les zones uniformes correspondent aux basses fréquences, que le masque arrête. Seuls les changements brusques, donc les contours, restent lumineux. L\'image est très sombre : au vrai banc, il faut faire le noir.'},
+{t:'Centrer un filtre',sub:'f',set(){S.F={t:'hole',s:.1,a:0,x:.13,y:-.08}},q:'C\'est le geste le plus délicat du TP. Le trou de 0,1 mm est décentré et l\'image est méconnaissable. Ramène-le sur l\'ordre 0, à 0,01 mm près.',d:'Fais glisser le trou, puis termine avec − et +. Surveille la lumière transmise sous l\'écran : elle est maximale quand le trou est centré.',act(){S.F.x=S.F.y=0},ok:c=>S.F.t==='hole'&&Math.hypot(S.F.x,S.F.y)<=.0101,x:'L\'ordre 0 porte la plus grande part de la lumière. Au vrai banc, déplace le jeton jusqu\'au maximum de lumière sur l\'écran, puis affine en regardant l\'image.'},
+{t:'Détramer une image',sub:'f',set(){setObj('tram');S.p=.5},q:'Un dessin est caché sous des traits verticaux. Quel filtre efface les traits en gardant le dessin ?',o:['Une fente horizontale','Une fente verticale','Un masque rond au centre'],k:1,d:'À toi : prends la fente de 0,2 mm, à 90°, bien centrée.',act(){apply(0)},ok:c=>flat(S.F)&&Math.abs(S.F.a)>=85&&S.F.s<=.2&&Math.abs(S.F.x)<=.0101,x:'Les points de la trame sont alignés horizontalement, tous les 0,106 mm. La fente verticale de 0,2 mm s\'arrête juste avant l\'ordre ±1 : elle les supprime et garde le reste du dessin, un peu flou dans le sens horizontal.'},
+{t:'Trier deux lettres',sub:'f',set(){setObj('let');S.up=true},q:'Le F est fait de traits verticaux et le O de traits horizontaux. Quelle lettre lit-on avec une fente horizontale ?',o:['Le F','Le O','Les deux'],k:0,d:'À toi : prends la fente de 0,1 mm, à 0°, bien centrée. Tourne-la ensuite à 90° pour lire l\'autre lettre.',act(){apply(0)},ok:c=>flat(S.F)&&Math.abs(S.F.a)<=5&&S.F.s<=.12&&Math.abs(S.F.y)<=.02,x:'La fente horizontale garde les points des traits verticaux, donc le F. À 90°, c\'est le O. Le filtrage reconnaît une forme par l\'orientation de ses traits.'},
+{t:'Voir l\'invisible : la strioscopie',sub:'f',set(){setObj('phase');S.p=.5},q:'L\'objet est une lame de verre portant une empreinte de doigt transparente. Le banc est bien réglé, pourtant l\'écran est uniforme. Comment faire apparaître l\'empreinte ?',o:['Agrandir l\'image','Cacher l\'ordre 0 avec un petit masque','Ne garder que l\'ordre 0 avec un petit trou'],k:1,d:'À toi : choisis le masque rond de 0,1 mm et centre-le.',act(){apply(0)},ok:c=>S.F.t==='disk'&&S.F.s<=.2&&Math.hypot(S.F.x,S.F.y)<=.03,x:'L\'empreinte n\'absorbe rien : elle retarde un peu l\'onde et dévie une faible part de la lumière. Le masque arrête la lumière non déviée, donc l\'empreinte brille sur fond noir. On visualise ainsi les courants d\'air chaud ou les défauts d\'une lentille.'}];
+let xp=false;
+function go(i){S.step=i;xp=false;setObj('grid');S.lam=532;S.f1=100;S.f2=0;S.dust=true;S.planes=false;S.auto=true;S.up=false;S.F={t:'none',s:.1,a:0,x:0,y:0};perfect();const s=STEPS[i];s.set();S.mode=s.sub;delete S.okS[i];$('tpN').value='';render()}
+function syncTP(c){$('tp').hidden=!S.tp;if(!S.tp)return;const i=S.step,s=STEPS[i],a=S.ans[i],answered=!s.o||a!==undefined;
+ if(answered&&!s.num&&s.ok(c))S.okS[i]=true;const done=!!S.okS[i];
+ $('stps').innerHTML=STEPS.map((q,j)=>`<button data-j="${j}" aria-label="Étape ${j+1} : ${q.t}" ${j===i?'aria-current="step"':''} class="${S.ans[j]!==undefined||S.okS[j]?'done':''}">${j+1}</button>`).join('');
+ $('tpT').textContent=s.t;$('tpQ').textContent=s.q;$('opts').hidden=!s.o;$('opts').innerHTML=(s.o||[]).map((o,j)=>`<button data-o="${j}" ${a===undefined?'':'disabled'} class="${a===undefined?'':j===s.k?'good':j===a?'wrong':''}">${o}</button>`).join('');
+ $('numB').hidden=!s.num;
+ $('tpD').textContent=s.num?(done?'Mesure juste.':S.bad===i?'La valeur est trop éloignée. Vérifie les unités : x et f′ en mm, λ = 0,000532 mm.':''):!answered?'Choisis d\'abord une réponse, même sans être sûr.':(s.o?(a===s.k?'Bonne prévision. ':'Ce n\'est pas ce qui se passe. '):'')+(done?'Essai réussi.':s.d);
+ const show=done||xp;$('tpX').hidden=!show;$('tpX').textContent=s.x;$('tpA').hidden=!!s.num||!answered||done;$('tpE').hidden=show||!answered;
+ $('tpNx').hidden=!show;const last=i===STEPS.length-1,n=STEPS.filter((q,j)=>q.o&&S.ans[j]===q.k).length;$('tpNx').textContent=last?'Recommencer le TP':'Étape suivante';if(last&&show)$('tpX').textContent+=` TP terminé : ${n} bonnes prévisions sur ${STEPS.filter(q=>q.o).length}.`}
+function sync(c){document.body.className=S.mode+(S.tp?' t':'');$('tR').setAttribute('aria-selected',!S.tp&&S.mode==='r');$('tF').setAttribute('aria-selected',!S.tp&&S.mode==='f');$('tT').setAttribute('aria-selected',S.tp);syncTP(c);$('duB').hidden=S.obj!=='grid';$('pB').hidden=S.obj==='phase';
+ for(const k in NAMES){$('b-'+k).hidden=!order().includes(k);set('r-'+k,S.z[k]);set('n-'+k,S.z[k])}
+ for(const k of['f1','f2','holder','planes','lam','p','du','dust','obj','up','wF','wS','auto'])set(k,S[k]);
+ const F=S.F,t=F.t,adj=t==='adj',sl=SIZES[t];set('ft',t);$('szB').hidden=t==='none';$('fs').hidden=adj;$('fa').parentNode.hidden=!adj;$('szL').textContent=t==='hole'||t==='disk'?'Diamètre':'Largeur';$('szL').htmlFor=adj?'fa':'fs';
+ if(sl&&$('fs').dataset.t!==t){$('fs').dataset.t=t;$('fs').innerHTML=sl.map(s=>`<option value="${s}">${fr(s,1)} mm</option>`).join('')}
+ set('fs',F.s);set('fa',F.s);set('an',F.a);set('fx',F.x);set('fy',F.y);$('anB').hidden=!['slit','bar','adj'].includes(t);
+ const fo=Math.abs(c.df)<=c.fTol,say=(id,ok,no)=>{$(id).textContent=ok?'Réussi.':no;$(id).className=ok?'ok':'bad'};
+ say('m1',c.sharp===2,c.sharp?'Presque net.':'Pas encore net.');say('m2',S.holder&&fo,S.holder?'Pas encore.':'Porte-filtre retiré.');
+ const w=[];if(!S.holder)w.push('le porte-filtre est retiré');else if(!fo)w.push('le filtre n\'est pas dans le plan de Fourier');if(c.sharp<2)w.push('l\'image n\'est pas au point');
+ $('warn').hidden=!w.length;$('warnT').textContent='Le banc est déréglé : '+w.join(' et ')+'.';
+ if($('try').dataset.o!==S.obj){$('try').dataset.o=S.obj;$('try').innerHTML=TRY().map((t,i)=>`<button id="try${i}" data-i="${i}">${t[0]}</button>`).join('')}
+ TRY().forEach((_,i)=>$('try'+i).setAttribute('aria-pressed',S.preset===i));$('tryT').textContent=TRY()[S.preset]?.[2]||'Prévois le résultat, puis choisis un filtrage.';
+if(!$('diag').hidden)diagnose(c)}
+function diagnose(c){const L=[],F=S.F,o=c.order,fo=Math.abs(c.df)<=c.fTol;
+ if(!S.holder&&c.far)L.push(`L'écran est dans la zone du plan de Fourier. Les points ne sont séparés que de ${fr(o,3)} mm : choisis 2 mm de large ici ; au vrai banc, photographie-les et agrandis la photo.`);
+ else if(!c.imgOK)L.push(S.f2?'Avec ces deux lentilles, aucune image réelle ne se forme sur le banc. Écarte L2 du porte-filtre, ou retire L2.':S.z.l1-S.z.obj<=S.f1?`L'objet est trop près de L1 : il faut plus de ${S.f1} mm entre eux pour former une image.`:'L\'image se forme au-delà du banc. Éloigne un peu l\'objet de L1.');
+ else if(c.sharp<2)L.push(`L'image n'est pas au point. ${c.img>S.z.scr?'Éloigne':'Rapproche'} l'écran vers ${fr(c.img)} mm.`);
+ if(S.holder&&!fo)L.push(`Le porte-filtre est à ${fr(Math.abs(c.df),1)} mm ${c.df>0?'après':'avant'} le plan de Fourier. Place-le à ${fr(c.fourier)} mm, soit ${S.f1} mm après L1.`);
+ if(S.holder&&F.t!=='none'){const off=Math.hypot(F.x,F.y),cen=filterT(F,0,0,.001)>.5;
+  if(['hole','slit','adj'].includes(F.t)&&!cen)L.push(`Le filtre est décentré de ${fr(off,2)} mm et bloque l'ordre 0. Recentre-le : le centre se joue ici au centième de millimètre.`);
+  if((F.t==='disk'||F.t==='bar')&&cen)L.push('Le masque est à côté de l\'ordre 0, donc le fond lumineux passe toujours. Centre-le.');
+  if(fo&&F.t==='hole'&&F.s>16*o)L.push('Le trou laisse passer presque tout le spectre utile : l\'image change très peu. Prends un trou plus petit.');
+  if(fo&&!['multi','phase'].includes(S.obj)&&passing(c).n===0)L.push('Aucun ordre principal ne traverse le filtre : l\'écran reste presque noir.')}
+ if(S.obj==='phase'&&filterT(F,0,0,.001)>.5&&fo&&c.sharp===2&&F.t!=='bar')L.push('L\'objet est transparent : tant que l\'ordre 0 passe, il reste invisible. Cache le centre avec un masque rond de 0,1 mm.');
+ if(!S.auto)L.push('La luminosité réelle est affichée : un filtre sélectif rend l\'image très sombre. Il faut faire le noir dans la salle.');
+ const g=Math.abs(c.g)*S.p;if(c.sharp===2&&g<2)L.push(`Sur l'écran, le pas ne mesure que ${fr(g,1)} mm. ${S.f2?'Retire L2':'Rapproche l\'objet du foyer de L1'} pour agrandir.`);
+ $('diag').hidden=false;$('diag0').hidden=true;$('diag').innerHTML=(L.length?L:['Le montage est bon. Si rien ne se voit au vrai banc : fais le noir, vérifie que le faisceau passe au centre de chaque élément, puis photographie les points sur un papier blanc et agrandis la photo.']).map(x=>`<li>${x}</li>`).join('')}
+const on=(id,ev,f)=>$(id).addEventListener(ev,f);
+function mode(m,h=true){const was=S.tp;S.tp=m==='t';if(h)try{history.replaceState(null,'',{r:'#regler',f:'#filtrer',t:'#tp-guide'}[m])}catch{}if(S.tp){if(!was)go(S.step);else render()}else{if(was)setObj(S.obj);S.mode=m;render()}}
+on('tR','click',()=>mode('r'));on('tF','click',()=>mode('f'));
+on('tT','click',()=>mode('t'));
+on('stps','click',e=>{if(e.target.dataset.j)go(+e.target.dataset.j)});
+on('opts','click',e=>{if(e.target.dataset.o){S.ans[S.step]=+e.target.dataset.o;render()}});
+on('tpA','click',()=>{STEPS[S.step].act();render()});on('tpE','click',()=>{xp=true;render()});
+on('tpNx','click',()=>{if(S.step===STEPS.length-1){S.ans={};S.okS={};go(0)}else go(S.step+1)});
+const verify=()=>{const v=$('tpN').valueAsNumber;if(!Number.isFinite(v))return;const ok=Math.abs(v/S.p-1)<.12;S.bad=ok?-1:S.step;if(ok)S.okS[S.step]=true;render()};on('tpV','click',verify);on('tpN','keydown',e=>{if(e.key==='Enter')verify()});
+const route=()=>{if(location.hash==='#tp-guide'&&!S.tp)mode('t',false);if(location.hash==='#filtrer')mode('f',false);if(location.hash==='#regler')mode('r',false)};addEventListener('hashchange',route);
+for(const k in NAMES){on('r-'+k,'input',e=>{move(k,+e.target.value);render()});on('n-'+k,'change',e=>{if(e.target.value!==''){move(k,+e.target.value)}e.target.value=S.z[k];render()})}
+for(const k of['f1','f2','wF','wS'])on(k,'change',e=>{S[k]=+e.target.value;if(k==='f2'&&S.f2)S.z.l2=clamp((S.z.fil+S.z.scr)/2,S.z.l1+30,970);render()});
+for(const k of['holder','planes','dust','auto','up'])on(k,'change',e=>{S[k]=e.target.checked;if(k==='holder'&&S.holder){S.z.fil=clamp(S.z.scr<S.z.fil?S.z.scr:S.z.fil,S.z.l1+15,900)}render()});
+for(const k of['lam','p','du'])on(k,'change',e=>{const el=e.target;if(el.value!=='')S[k]=clamp(+el.value,+el.min,+el.max);el.value=S[k];if(k==='p')S.ps[S.obj]=S.p;S.preset=-1;render()});
+on('obj','change',e=>{setObj(e.target.value);S.F.t='none';render()});
+// boutons − et + : un pas par appui, répétition si l'on maintient
+let hold=0;const stop=()=>{clearTimeout(hold);hold=0};
+function step(b){const e=$(b.dataset.s),st=+e.step,v=clamp(Math.round((+e.value+b.dataset.d*st)/st)*st,+e.min,+e.max);e.value=+v.toFixed(2);e.dispatchEvent(new Event(b.dataset.s.startsWith('n-')?'change':'input'))}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-s]');if(!b||e.button)return;stop();step(b);const go=()=>{step(b);hold=setTimeout(go,90)};hold=setTimeout(go,450)});
+for(const v of['pointerup','pointercancel','blur'])addEventListener(v,stop);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b&&e.detail===0)step(b)}); // clavier
+on('ft','change',e=>{const t=e.target.value,l=SIZES[t];S.F.t=t;if(l&&!l.includes(S.F.s))S.F.s=near(l,S.F.s);S.preset=-1;render()});
+on('fs','change',e=>{S.F.s=+e.target.value;S.preset=-1;render()});
+for(const[i,k]of[['fa','s'],['an','a'],['fx','x'],['fy','y']])on(i,'input',e=>{const el=e.target,v=el.valueAsNumber;if(Number.isFinite(v)){S.F[k]=clamp(v,+el.min,+el.max);S.preset=-1;render()}});
+on('cen','click',()=>{S.F.x=S.F.y=0;render()});on('rnd','click',()=>{const a=Math.random()*6.28,r=check(S).order*(1.5+Math.random()*4);S.F.x=+(r*Math.cos(a)).toFixed(2);S.F.y=+(r*Math.sin(a)).toFixed(2);if(S.F.t==='none'){S.F.t='hole';S.F.s=.4}S.preset=-1;render()});
+const apply=i=>{S.preset=i;S.F={x:0,y:0,...TRY()[i][1](check(S).order)}};
+on('try','click',e=>{const i=e.target.dataset.i;if(i===undefined)return;if(S.preset===+i){S.preset=-1;S.F.t='none'}else apply(+i);render()});
+for(const i of['fix','fix2'])on(i,'click',()=>{perfect();render()});
+on('mess','click',()=>{perfect();S.z.fil+=(Math.random()<.5?-1:1)*(6+Math.random()*25);if(!S.f2)S.z.scr-=150+Math.random()*250;else S.z.scr+=60+Math.random()*200;S.planes=false;render()});
+on('why','click',()=>diagnose(check(S)));
+let drag=null;
+on('bench','pointerdown',e=>{const g=e.target.closest('.el');if(!g)return;e.preventDefault();const k=g.dataset.k,s=1040/$('bench').getBoundingClientRect().width;drag={k,s,x:e.clientX,z:S.z[k]};$('bench').setPointerCapture(e.pointerId)});
+on('bench','pointermove',e=>{if(drag){move(drag.k,Math.round((drag.z+(e.clientX-drag.x)*drag.s)*2)/2);render()}});
+for(const v of['pointerup','pointercancel'])on('bench',v,()=>drag=null);
+on('bench','keydown',e=>{const k=e.target.dataset?.k,d={ArrowLeft:-1,ArrowRight:1}[e.key];if(k&&d){e.preventDefault();move(k,S.z[k]+d*(e.shiftKey?10:.1));render()}});
+let fd=null;on('cF','pointerdown',e=>{if(S.F.t==='none'||S.mode!=='f')return;fd={x:e.clientX,y:e.clientY,a:S.F.x,b:S.F.y,k:S.wF/$('cF').clientWidth};$('cF').setPointerCapture(e.pointerId)});
+on('cF','pointermove',e=>{if(!fd)return;S.F.x=+clamp(fd.a+(e.clientX-fd.x)*fd.k,-3,3).toFixed(3);S.F.y=+clamp(fd.b-(e.clientY-fd.y)*fd.k,-3,3).toFixed(3);S.preset=-1;render()});
+for(const v of['pointerup','pointercancel'])on('cF',v,()=>fd=null);
+let lastW=0;const ro=new ResizeObserver(()=>{const w=$('cS').clientWidth;if(w!==lastW){lastW=w;render()}});ro.observe($('cS'));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+const start=d=>{load(d);route();render()};hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
